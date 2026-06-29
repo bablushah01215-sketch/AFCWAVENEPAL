@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFCWAVE — Device Service Dashboard</title>
+<style>
+:root{--navy:#0f1e35;--blue:#1a4a8a;--accent:#2e7dd1;--red:#c0392b;--green:#1e8449;--gold:#b7950b;--bg:#f0f4f9;--card:#fff;--border:#d5e3f0;--text:#1a2535;--muted:#6b7c93}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* LOGIN */
+#loginPage{display:none;position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0f1e35 0%,#1a4a8a 55%,#c0392b 100%);align-items:center;justify-content:center;}
+#loginPage.show{display:flex;}
+.lbox{background:#fff;border-radius:20px;padding:40px 36px 32px;width:100%;max-width:400px;box-shadow:0 24px 80px rgba(0,0,0,.45);animation:lbIn .3s ease;}
+@keyframes lbIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+.l-logo{text-align:center;margin-bottom:26px;}
+.l-logo img{width:90px;height:90px;object-fit:contain;border-radius:14px;margin-bottom:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);}
+.l-logo .l-fallback{width:90px;height:90px;background:linear-gradient(135deg,#0f1e35,#1a4a8a);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;margin-bottom:10px;box-shadow:0 6px 20px rgba(26,74,138,.4);}
+.l-logo h2{font-size:19px;font-weight:800;color:#0f1e35;}
+.l-logo p{font-size:11px;color:#6b7c93;margin-top:3px;}
+.l-err{background:#fdecea;border:1px solid #f5c6cb;border-radius:8px;padding:9px 13px;font-size:13px;color:#c0392b;font-weight:600;margin-bottom:13px;display:none;text-align:center;}
+.l-err.show{display:block;}
+.l-field{margin-bottom:14px;}
+.l-field label{display:block;font-size:11px;font-weight:700;color:#0f1e35;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.l-field input{width:100%;padding:11px 13px;border:1.5px solid #d5e3f0;border-radius:9px;font-size:14px;color:#1a2535;background:#f0f4f9;transition:border .18s;font-family:inherit;}
+.l-field input:focus{outline:none;border-color:#2e7dd1;background:#fff;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:42px;}
+.pw-eye{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#6b7c93;padding:3px;}
+.l-btn{width:100%;padding:12px;background:linear-gradient(135deg,#0f1e35,#1a4a8a);color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px;transition:opacity .18s;}
+.l-btn:hover{opacity:.88;}
+.l-foot{text-align:center;margin-top:18px;font-size:11px;color:#aaa;}
+
+/* HEADER */
+header{background:linear-gradient(135deg,var(--navy),var(--blue));position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.3);}
+.hi{display:flex;align-items:center;justify-content:space-between;padding:11px 22px;gap:12px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand img{width:38px;height:38px;object-fit:contain;border-radius:8px;background:#fff;padding:3px;}
+.brand-fb{width:38px;height:38px;background:var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#fff;}
+.brand-text h1{font-size:14px;font-weight:700;color:#fff;}
+.brand-text p{font-size:10px;color:rgba(255,255,255,.6);}
+.hstats{display:flex;gap:6px;flex-wrap:wrap;}
+.hs{background:rgba(255,255,255,.1);border-radius:7px;padding:5px 11px;text-align:center;min-width:64px;}
+.hs .v{font-size:18px;font-weight:800;color:#fff;line-height:1;}
+.hs .l{font-size:9px;color:rgba(255,255,255,.6);margin-top:1px;text-transform:uppercase;letter-spacing:.5px;}
+.hs.g .v{color:#5dde8f;}.hs.o .v{color:#ffd166;}.hs.r .v{color:#ff6b6b;}
+.hbtns{display:flex;gap:7px;}
+.hbtn{border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.hbtn.add{background:var(--green);color:#fff;}
+.hbtn.out{background:rgba(192,57,43,.85);color:#fff;}
+.hbtn:hover{opacity:.85;}
+.rbar{background:rgba(0,0,0,.2);border-top:1px solid rgba(255,255,255,.08);padding:5px 22px;display:flex;align-items:center;gap:10px;font-size:11px;color:rgba(255,255,255,.65);}
+.rbtn{background:rgba(255,255,255,.12);border:none;color:#fff;border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer;}
+.rbtn:hover{background:rgba(255,255,255,.22);}
+#lastUp{margin-left:auto;}
+
+/* CONTROLS */
+.ctrl{background:var(--card);border-bottom:1px solid var(--border);padding:10px 22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.sw{position:relative;flex:1;min-width:190px;}
+.sw input{width:100%;padding:8px 12px 8px 32px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg);color:var(--text);}
+.sw input:focus{outline:none;border-color:var(--accent);background:#fff;}
+.sw .si{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none;}
+select{padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:var(--bg);color:var(--text);cursor:pointer;}
+select:focus{outline:none;border-color:var(--accent);}
+.clr{padding:8px 12px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600;}
+.rc{font-size:12px;color:var(--muted);white-space:nowrap;}
+.rc span{font-weight:700;color:var(--accent);}
+
+/* STATS */
+.srow{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;padding:14px 22px 0;}
+.sc{background:var(--card);border-radius:10px;padding:12px 14px;border:1px solid var(--border);position:relative;overflow:hidden;}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sc.navy::before{background:var(--navy)}.sc.green::before{background:var(--green)}.sc.red::before{background:var(--red)}.sc.gold::before{background:var(--gold)}
+.sc .sv{font-size:24px;font-weight:800;color:var(--navy);line-height:1;}
+.sc .sl{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px;}
+.sc .si2{font-size:17px;float:right;}
+
+/* COMPANY PILLS */
+.crow{padding:10px 22px 0;display:flex;gap:6px;flex-wrap:wrap;}
+.pill{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--muted);transition:all .16s;white-space:nowrap;}
+.pill:hover{border-color:var(--accent);color:var(--accent);}
+.pill.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.pill .cnt{background:#e8f0fc;color:var(--accent);border-radius:10px;padding:1px 5px;font-size:10px;margin-left:3px;}
+.pill.active .cnt{background:rgba(255,255,255,.25);color:#fff;}
+
+/* TABLE */
+.tw{padding:12px 22px 40px;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.07);min-width:840px;}
+thead tr{background:var(--navy);}
+th{padding:10px 11px;text-align:left;font-size:10px;font-weight:700;color:rgba(255,255,255,.8);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;cursor:pointer;user-select:none;}
+th:hover{background:rgba(255,255,255,.08);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#f0f6ff;}
+td{padding:9px 11px;font-size:12px;vertical-align:middle;}
+td.dt{color:var(--muted);font-size:11px;white-space:nowrap;}
+td.mdl{font-weight:700;color:var(--navy);}
+td.sn{font-family:monospace;font-size:11px;color:var(--muted);}
+td.iss,td.rem{color:#555;font-size:11px;max-width:160px;}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;}
+.b-type{background:#e8f0fc;color:var(--blue);}
+.b-yes{background:#d4edda;color:#155724;}
+.b-no{background:#fff3cd;color:#856404;}
+.b-rma{background:#f8d7da;color:#721c24;}
+.b-oow{background:#f8d7da;color:#721c24;}
+.b-co{background:#e8f0fc;color:var(--blue);cursor:pointer;}
+.b-co:hover{background:var(--accent);color:#fff;}
+
+/* LOADING */
+.loader{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 20px;gap:14px;}
+.spinner{width:42px;height:42px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader p{color:var(--muted);font-size:13px;}
+
+/* EMPTY */
+.empty{text-align:center;padding:55px 20px;color:var(--muted);}
+.empty .ei{font-size:40px;margin-bottom:9px;}
+.empty h3{font-size:15px;color:var(--text);margin-bottom:4px;}
+
+/* VIEW MODAL */
+.ov{display:none;position:fixed;inset:0;background:rgba(10,20,40,.65);z-index:1000;align-items:center;justify-content:center;padding:14px;}
+.ov.open{display:flex;}
+.modal{background:var(--card);border-radius:14px;max-width:580px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;animation:su .2s ease;}
+@keyframes su{from{transform:translateY(22px);opacity:0}to{transform:none;opacity:1}}
+.mh{background:linear-gradient(135deg,var(--navy),var(--blue));padding:15px 19px;display:flex;justify-content:space-between;align-items:flex-start;}
+.mh h2{color:#fff;font-size:15px;font-weight:800;}
+.mh p{color:rgba(255,255,255,.6);font-size:11px;margin-top:2px;}
+.mclose{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:5px;width:26px;height:26px;cursor:pointer;font-size:13px;line-height:26px;text-align:center;}
+.mb{padding:15px 19px;}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.di label{font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:700;letter-spacing:.5px;display:block;margin-bottom:2px;}
+.di .dv{font-size:13px;font-weight:600;color:var(--text);word-break:break-all;}
+.df{grid-column:1/-1;}
+.ddiv{grid-column:1/-1;border:none;border-top:1px solid var(--border);margin:2px 0;}
+.mf{padding:10px 19px;border-top:1px solid var(--border);display:flex;gap:7px;justify-content:flex-end;}
+.mf button{padding:7px 14px;border:none;border-radius:7px;font-size:12px;cursor:pointer;font-weight:600;font-family:inherit;}
+.btn-close{background:var(--navy);color:#fff;}
+.btn-edit{background:var(--gold);color:#fff;}
+.btn-del{background:var(--red);color:#fff;}
+
+/* FORM MODAL */
+.form-modal{background:var(--card);border-radius:14px;max-width:660px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;animation:su .2s ease;max-height:92vh;display:flex;flex-direction:column;}
+.fbody{padding:16px 19px;overflow-y:auto;flex:1;}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fi{display:flex;flex-direction:column;gap:4px;}
+.fi.full{grid-column:1/-1;}
+.fi label{font-size:10px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.4px;}
+.fi input,.fi select,.fi textarea{padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;color:var(--text);background:var(--bg);transition:border .16s;}
+.fi input:focus,.fi select:focus,.fi textarea:focus{outline:none;border-color:var(--accent);background:#fff;}
+.fi textarea{resize:vertical;min-height:55px;}
+.req{color:var(--red);}
+.btn-save{background:var(--green);color:#fff;}
+.btn-cancel{background:#e0e0e0;color:#333;}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:#fff;padding:11px 17px;border-radius:9px;font-size:13px;font-weight:600;z-index:9999;transform:translateY(70px);opacity:0;transition:all .28s;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.toast.show{transform:none;opacity:1;}
+.toast.success{background:var(--green);}.toast.error{background:var(--red);}
+
+/* SAVING OVERLAY */
+#savingOv{display:none;position:fixed;inset:0;background:rgba(10,20,40,.5);z-index:5000;align-items:center;justify-content:center;}
+#savingOv.show{display:flex;}
+.saving-box{background:#fff;border-radius:14px;padding:28px 36px;text-align:center;box-shadow:0 16px 50px rgba(0,0,0,.3);}
+.saving-box .spinner{margin:0 auto 12px;}
+.saving-box p{font-size:14px;font-weight:600;color:var(--navy);}
+
+@media(max-width:660px){.hi,.ctrl,.srow,.crow,.tw{padding-left:13px;padding-right:13px;}.dg,.fg{grid-template-columns:1fr;}.hstats{gap:4px;}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="show">
+  <div class="lbox">
+    <div class="l-logo">
+      <img src="https://afcwave.com.np/wp-content/uploads/2023/04/afcwave-logo.png" alt="AFCWAVE"
+        onerror="this.style.display='none';document.getElementById('logoFb').style.display='inline-flex';">
+      <div class="l-fallback" id="logoFb" style="display:none;">AF</div>
+      <h2>AFCWAVE NEPAL PVT. LTD.</h2>
+      <p>Technical Dept — RUIJIE | REYEE · Device Dashboard</p>
+    </div>
+    <div class="l-err" id="loginErr">❌ Wrong username or password!</div>
+    <div class="l-field">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username"
+        onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()">
+    </div>
+    <div class="l-field">
+      <label>Password</label>
+      <div class="pw-wrap">
+        <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password"
+          onkeydown="if(event.key==='Enter')doLogin()">
+        <button class="pw-eye" onclick="togglePw()" type="button" id="pwEye">👁️</button>
+      </div>
+    </div>
+    <button class="l-btn" onclick="doLogin()">🔐 Login</button>
+    <div class="l-foot">AFCWAVE NEPAL PVT. LTD. · Internal Use Only</div>
+  </div>
+</div>
+
+<!-- SAVING OVERLAY -->
+<div id="savingOv">
+  <div class="saving-box">
+    <div class="spinner"></div>
+    <p id="savingMsg">Saving to Google Sheets…</p>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="hi">
+    <div class="brand">
+      <img src="https://afcwave.com.np/wp-content/uploads/2023/04/afcwave-logo.png" alt="AF"
+        onerror="this.style.display='none';document.getElementById('hFb').style.display='flex';">
+      <div class="brand-fb" id="hFb" style="display:none;">AF</div>
+      <div class="brand-text">
+        <h1>AFCWAVE NEPAL PVT. LTD.</h1>
+        <p>Technical Dept — RUIJIE | REYEE · Device Service Dashboard</p>
+      </div>
+    </div>
+    <div class="hstats">
+      <div class="hs"><div class="v" id="h-total">—</div><div class="l">Total</div></div>
+      <div class="hs g"><div class="v" id="h-sent">—</div><div class="l">Reported</div></div>
+      <div class="hs o"><div class="v" id="h-pending">—</div><div class="l">Pending</div></div>
+      <div class="hs r"><div class="v" id="h-oow">—</div><div class="l">OOW</div></div>
+    </div>
+    <div class="hbtns">
+      <button class="hbtn add" onclick="openAddForm()">＋ Add Device</button>
+      <button class="hbtn out" onclick="logout()">🔒 Logout</button>
+    </div>
+  </div>
+  <div class="rbar">
+    <span>🔄 Live — Google Sheets</span>
+    <button class="rbtn" onclick="loadData()">↻ Refresh</button>
+    <span id="lastUp"></span>
+  </div>
+</header>
+
+<!-- CONTROLS -->
+<div class="ctrl">
+  <div class="sw"><span class="si">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search model, SN, company, technician…" oninput="applyFilters()">
+  </div>
+  <select id="typeFilter" onchange="applyFilters()"><option value="">All Types</option></select>
+  <select id="statusFilter" onchange="applyFilters()">
+    <option value="">All Status</option>
+    <option value="yes">✅ Report Sent</option>
+    <option value="no">⏳ Pending</option>
+    <option value="rma">🔴 RMA</option>
+  </select>
+  <select id="warrantyFilter" onchange="applyFilters()">
+    <option value="">All Warranty</option>
+    <option value="yes">❌ Out of Warranty</option>
+    <option value="no">✅ In Warranty</option>
+  </select>
+  <button class="clr" onclick="clearFilters()">✕ Clear</button>
+  <div class="rc">Showing <span id="resultCount">—</span> devices</div>
+</div>
+
+<div class="srow" id="statsRow"></div>
+<div class="crow" id="companyRow"></div>
+
+<div class="tw">
+  <div class="loader" id="loader"><div class="spinner"></div><p>Loading from Google Sheets…</p></div>
+  <div id="errBox" style="display:none;padding:20px 22px;"></div>
+  <table id="deviceTable" style="display:none;">
+    <thead><tr>
+      <th onclick="srt(0)">Date ↕</th>
+      <th onclick="srt(1)">Type ↕</th>
+      <th onclick="srt(2)">Model ↕</th>
+      <th>Serial No.</th>
+      <th onclick="srt(4)">Company ↕</th>
+      <th>Brought By</th>
+      <th>Warranty</th>
+      <th>Received By</th>
+      <th>Problem</th>
+      <th onclick="srt(9)">Report ↕</th>
+      <th>Remarks</th>
+    </tr></thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="empty" id="emptyState" style="display:none;">
+    <div class="ei">🔌</div><h3>No devices found</h3><p>Try different search or clear filters.</p>
+  </div>
+</div>
+
+<!-- VIEW MODAL -->
+<div class="ov" id="viewOv" onclick="if(event.target===this)closeView()">
+  <div class="modal">
+    <div class="mh"><div><h2 id="vm-mdl">—</h2><p id="vm-sn">—</p></div>
+      <button class="mclose" onclick="closeView()">✕</button></div>
+    <div class="mb"><div class="dg" id="viewGrid"></div></div>
+    <div class="mf">
+      <button class="btn-del" onclick="deleteDevice()">🗑 Delete</button>
+      <button class="btn-edit" onclick="editDevice()">✏️ Edit</button>
+      <button class="btn-close" onclick="closeView()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- FORM MODAL -->
+<div class="ov" id="formOv" onclick="if(event.target===this)closeForm()">
+  <div class="form-modal">
+    <div class="mh"><div><h2 class="form-title" id="formTitle" style="color:#fff;">Add New Device</h2>
+      <p style="color:rgba(255,255,255,.6);font-size:11px;margin-top:2px;">Fill in device details</p></div>
+      <button class="mclose" onclick="closeForm()">✕</button></div>
+    <div class="fbody">
+      <div class="fg">
+        <div class="fi"><label>Entry Date <span class="req">*</span></label>
+          <input type="text" id="f-date" placeholder="29 Jun,2026"></div>
+        <div class="fi"><label>Device Type <span class="req">*</span></label>
+          <select id="f-type">
+            <option value="">Select…</option>
+            <option>AP</option><option>Router</option><option>Switch</option><option>Gateway</option>
+            <option>Wireless Router</option><option>Wireless</option><option>Repeater</option>
+            <option>REPEATER</option><option>Unmanaged Switch</option><option>Other</option>
+          </select></div>
+        <div class="fi"><label>Model <span class="req">*</span></label>
+          <input type="text" id="f-model" placeholder="RG-NBR6120-E"></div>
+        <div class="fi"><label>Serial Number</label>
+          <input type="text" id="f-sn" placeholder="H1RUA50003537"></div>
+        <div class="fi"><label>Company (Received From) <span class="req">*</span></label>
+          <input type="text" id="f-company" placeholder="INFRASOFT IT"></div>
+        <div class="fi"><label>Brought By</label>
+          <input type="text" id="f-brought" placeholder="Prabin"></div>
+        <div class="fi"><label>Out of Warranty</label>
+          <select id="f-oow"><option value="">In Warranty</option><option value="YES">YES — Out of Warranty</option></select></div>
+        <div class="fi"><label>Received By</label>
+          <select id="f-recv">
+            <option value="">Select…</option>
+            <option>Bablu</option><option>Roshan sir</option><option>Suprim</option>
+            <option>Suraj</option><option>juna mam</option><option>courier</option>
+          </select></div>
+        <div class="fi full"><label>Problem Description</label>
+          <textarea id="f-prob" placeholder="Describe the issue…" rows="2"></textarea></div>
+        <div class="fi"><label>Report Status</label>
+          <select id="f-stat">
+            <option value="NO">⏳ Pending</option>
+            <option value="yes">✅ Report Sent</option>
+            <option value="RMA">🔴 RMA</option>
+          </select></div>
+        <div class="fi full"><label>Remarks / Action Taken</label>
+          <textarea id="f-rem" placeholder="What was done, result…" rows="2"></textarea></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn-cancel" onclick="closeForm()">Cancel</button>
+      <button class="btn-save" onclick="saveDevice()">💾 Save to Google Sheets</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ───────────────────────────────────────────────────────────────────
+const API = 'https://script.google.com/macros/s/AKfycby5LJYBY7JFrEvvoJqes1IGaIu-0XwIZv4ia3kziel-MIWhC0_KQKiDOAjI2cDAbFdI/exec';
+const AUTH_KEY = 'afcwave_auth_v1';
+const USERS = {'bablushah':'Nepal@2026'};
+
+let ALL=[], filtered=[], activeCompany='', sortCol=-1, sortAsc=true, viewIdx=-1, editIdx=-1;
+
+// ── AUTH ─────────────────────────────────────────────────────────────────────
+function checkAuth(){
+  if(sessionStorage.getItem(AUTH_KEY)==='ok'){showDash();}else{showLogin();}
+}
+function showLogin(){
+  document.getElementById('loginPage').classList.add('show');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>document.getElementById('loginUser').focus(),300);
+}
+function showDash(){
+  document.getElementById('loginPage').classList.remove('show');
+  document.body.style.overflow='';
+  loadData();
+}
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+  if(USERS[u]&&USERS[u]===p){
+    sessionStorage.setItem(AUTH_KEY,'ok');
+    err.classList.remove('show');
+    showDash();
+  } else {
+    err.classList.add('show');
+    document.getElementById('loginPass').value='';
+    document.getElementById('loginPass').focus();
+  }
+}
+function logout(){
+  if(!confirm('Logout garne?'))return;
+  sessionStorage.removeItem(AUTH_KEY);
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  showLogin();
+}
+function togglePw(){
+  const i=document.getElementById('loginPass'),e=document.getElementById('pwEye');
+  if(i.type==='password'){i.type='text';e.textContent='🙈';}else{i.type='password';e.textContent='👁️';}
+}
+
+// ── LOAD DATA FROM GOOGLE SHEETS ─────────────────────────────────────────────
+async function loadData(){
+  document.getElementById('loader').style.display='flex';
+  document.getElementById('deviceTable').style.display='none';
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('errBox').style.display='none';
+  try {
+    const res = await fetch(API+'?t='+Date.now());
+    const json = await res.json();
+    if(json.status==='ok'){
+      ALL = json.data.map(r=>{while(r.length<11)r.push('');return r.slice(0,11).map(v=>v===null||v===undefined?'':String(v));});
+      document.getElementById('lastUp').textContent='Updated: '+new Date().toLocaleTimeString();
+      document.getElementById('loader').style.display='none';
+      buildUI();
+      applyFilters();
+    } else { throw new Error(json.message||'Error'); }
+  } catch(e){
+    document.getElementById('loader').style.display='none';
+    document.getElementById('errBox').style.display='block';
+    document.getElementById('errBox').innerHTML=`<div style="background:#fdecea;border:1px solid #f5c6cb;border-radius:10px;padding:16px 20px;color:#721c24;">
+      <strong>⚠️ Could not load data from Google Sheets</strong><br><br>
+      Make sure the Apps Script is deployed as "Anyone" access.<br>
+      <small style="color:#888;">Error: ${e.message}</small><br><br>
+      <button onclick="loadData()" style="padding:8px 16px;background:#1a4a8a;color:#fff;border:none;border-radius:7px;cursor:pointer;font-weight:600;">↻ Try Again</button>
+    </div>`;
+  }
+}
+
+// ── SAVE / UPDATE / DELETE via Apps Script ───────────────────────────────────
+async function apiPost(payload){
+  showSaving(payload.action==='delete'?'Deleting…':payload.action==='update'?'Updating Google Sheets…':'Saving to Google Sheets…');
+  try {
+    const res = await fetch(API, {method:'POST', body:JSON.stringify(payload)});
+    const json = await res.json();
+    hideSaving();
+    return json;
+  } catch(e){ hideSaving(); throw e; }
+}
+function showSaving(msg){
+  document.getElementById('savingMsg').textContent=msg||'Saving…';
+  document.getElementById('savingOv').classList.add('show');
+}
+function hideSaving(){ document.getElementById('savingOv').classList.remove('show'); }
+
+// ── BUILD UI ─────────────────────────────────────────────────────────────────
+function normStatus(v){
+  if(!v||!v.trim())return'pending';
+  const s=v.trim().toLowerCase();
+  if(s==='rma')return'rma';
+  if(s.startsWith('yes'))return'yes';
+  return'no';
+}
+
+function buildUI(){
+  document.getElementById('h-total').textContent=ALL.length;
+  document.getElementById('h-sent').textContent=ALL.filter(r=>normStatus(r[9])==='yes').length;
+  document.getElementById('h-pending').textContent=ALL.filter(r=>normStatus(r[9])!=='yes'&&normStatus(r[9])!=='rma').length;
+  document.getElementById('h-oow').textContent=ALL.filter(r=>r[6]&&r[6].trim().toLowerCase()==='yes').length;
+
+  const sc=document.getElementById('statsRow'); sc.innerHTML='';
+  [{val:ALL.length,lbl:'Total Devices',icon:'📦',color:'navy'},
+   {val:ALL.filter(r=>normStatus(r[9])==='yes').length,lbl:'Report Sent',icon:'✅',color:'green'},
+   {val:ALL.filter(r=>normStatus(r[9])==='rma').length,lbl:'RMA',icon:'🔴',color:'red'},
+   {val:ALL.filter(r=>r[6]&&r[6].trim().toLowerCase()==='yes').length,lbl:'Out of Warranty',icon:'⚠️',color:'gold'},
+  ].forEach(s=>{const d=document.createElement('div');d.className=`sc ${s.color}`;
+    d.innerHTML=`<span class="si2">${s.icon}</span><div class="sv">${s.val}</div><div class="sl">${s.lbl}</div>`;
+    sc.appendChild(d);});
+
+  const tf=document.getElementById('typeFilter'); const cv=tf.value;
+  tf.innerHTML='<option value="">All Types</option>';
+  [...new Set(ALL.map(r=>(r[1]||'').trim()).filter(Boolean))].sort()
+    .forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;tf.appendChild(o);});
+  tf.value=cv;
+
+  const cos={};
+  ALL.forEach(r=>{const c=(r[4]||'').trim().toUpperCase();if(c)cos[c]=(cos[c]||0)+1;});
+  const sr=Object.entries(cos).sort((a,b)=>b[1]-a[1]);
+  const cr=document.getElementById('companyRow');
+  cr.innerHTML=`<div class="pill active" id="pill-ALL" onclick="filterByCompany('')">All <span class="cnt">${ALL.length}</span></div>`;
+  sr.forEach(([co,cnt])=>{
+    cr.innerHTML+=`<div class="pill" id="pill-${co.replace(/\s/g,'_')}" onclick="filterByCompany('${co}')">${co} <span class="cnt">${cnt}</span></div>`;
+  });
+}
+
+// ── FILTERS ──────────────────────────────────────────────────────────────────
+function applyFilters(){
+  const q=document.getElementById('searchInput').value.trim().toLowerCase();
+  const type=document.getElementById('typeFilter').value.toLowerCase();
+  const status=document.getElementById('statusFilter').value.toLowerCase();
+  const warranty=document.getElementById('warrantyFilter').value.toLowerCase();
+  filtered=ALL.filter(r=>{
+    const st=normStatus(r[9]);
+    const oow=r[6]&&r[6].trim().toLowerCase()==='yes';
+    const co=(r[4]||'').trim().toUpperCase();
+    if(activeCompany&&co!==activeCompany)return false;
+    if(type&&(r[1]||'').trim().toLowerCase()!==type)return false;
+    if(status==='yes'&&st!=='yes')return false;
+    if(status==='no'&&st!=='no'&&st!=='pending')return false;
+    if(status==='rma'&&st!=='rma')return false;
+    if(warranty==='yes'&&!oow)return false;
+    if(warranty==='no'&&oow)return false;
+    if(q&&!r.join(' ').toLowerCase().includes(q))return false;
+    return true;
+  });
+  renderTable();
+  document.getElementById('resultCount').textContent=filtered.length;
+}
+function clearFilters(){
+  document.getElementById('searchInput').value='';
+  document.getElementById('typeFilter').value='';
+  document.getElementById('statusFilter').value='';
+  document.getElementById('warrantyFilter').value='';
+  filterByCompany('');
+}
+function filterByCompany(co){
+  activeCompany=co;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  const pid=co?`pill-${co.replace(/\s/g,'_')}`:'pill-ALL';
+  const p=document.getElementById(pid); if(p)p.classList.add('active');
+  applyFilters();
+}
+
+// ── TABLE ─────────────────────────────────────────────────────────────────────
+function renderTable(){
+  const tb=document.getElementById('tableBody'); tb.innerHTML='';
+  document.getElementById('emptyState').style.display=filtered.length===0?'block':'none';
+  document.getElementById('deviceTable').style.display=filtered.length===0?'none':'table';
+  if(!filtered.length)return;
+  filtered.forEach(r=>{
+    const st=normStatus(r[9]);
+    const oow=r[6]&&r[6].trim().toLowerCase()==='yes';
+    const co=(r[4]||'').trim().toUpperCase();
+    const ri=ALL.indexOf(r);
+    const sb=st==='yes'?'<span class="badge b-yes">✅ Sent</span>':st==='rma'?'<span class="badge b-rma">🔴 RMA</span>':'<span class="badge b-no">⏳ Pending</span>';
+    const ob=oow?'<span class="badge b-oow">❌ OOW</span>':'<span style="color:#aaa;font-size:10px">In Warranty</span>';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="dt">${r[0]||'—'}</td>
+      <td><span class="badge b-type">${r[1]||'—'}</span></td>
+      <td class="mdl">${r[2]||'—'}</td>
+      <td class="sn">${r[3]||'—'}</td>
+      <td><span class="badge b-co" onclick="event.stopPropagation();filterByCompany('${co}')">${r[4]||'—'}</span></td>
+      <td>${r[5]||'—'}</td><td>${ob}</td><td>${r[7]||'—'}</td>
+      <td class="iss">${r[8]||'—'}</td><td>${sb}</td><td class="rem">${r[10]||'—'}</td>`;
+    tr.onclick=()=>openView(ri);
+    tb.appendChild(tr);
+  });
+}
+function srt(col){
+  if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true;}
+  ALL.sort((a,b)=>{const va=(a[col]||'').toLowerCase(),vb=(b[col]||'').toLowerCase();return sortAsc?va.localeCompare(vb):vb.localeCompare(va);});
+  applyFilters();
+}
+
+// ── VIEW MODAL ───────────────────────────────────────────────────────────────
+function openView(idx){
+  viewIdx=idx; const r=ALL[idx];
+  const st=normStatus(r[9]); const oow=r[6]&&r[6].trim().toLowerCase()==='yes';
+  const stStr=st==='yes'?'✅ Report Sent':st==='rma'?'🔴 RMA':'⏳ Pending';
+  document.getElementById('vm-mdl').textContent=r[2]||'—';
+  document.getElementById('vm-sn').textContent='SN: '+(r[3]||'N/A');
+  document.getElementById('viewGrid').innerHTML=`
+    <div class="di"><label>Entry Date</label><div class="dv">${r[0]||'—'}</div></div>
+    <div class="di"><label>Device Type</label><div class="dv">${r[1]||'—'}</div></div>
+    <div class="di"><label>Model</label><div class="dv">${r[2]||'—'}</div></div>
+    <div class="di"><label>Serial Number</label><div class="dv" style="font-family:monospace">${r[3]||'—'}</div></div>
+    <div class="di"><label>Company</label><div class="dv">${r[4]||'—'}</div></div>
+    <div class="di"><label>Brought By</label><div class="dv">${r[5]||'—'}</div></div>
+    <div class="di"><label>Received By</label><div class="dv">${r[7]||'—'}</div></div>
+    <div class="di"><label>Out of Warranty</label><div class="dv" style="color:${oow?'#c0392b':'#1e8449'}">${oow?'❌ Yes':'✅ No'}</div></div>
+    <hr class="ddiv">
+    <div class="di df"><label>Problem Description</label><div class="dv">${r[8]||'—'}</div></div>
+    <div class="di"><label>Report Status</label><div class="dv">${stStr}</div></div>
+    <hr class="ddiv">
+    <div class="di df"><label>Remarks / Action Taken</label><div class="dv">${r[10]||'—'}</div></div>`;
+  document.getElementById('viewOv').classList.add('open');
+}
+function closeView(){document.getElementById('viewOv').classList.remove('open');}
+
+// ── ADD / EDIT ────────────────────────────────────────────────────────────────
+function openAddForm(){
+  editIdx=-1;
+  document.getElementById('formTitle').textContent='Add New Device';
+  clearForm();
+  const d=new Date();const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('f-date').value=`${d.getDate()} ${mo[d.getMonth()]},${d.getFullYear()}`;
+  document.getElementById('formOv').classList.add('open');
+}
+function editDevice(){
+  closeView(); editIdx=viewIdx; const r=ALL[editIdx];
+  document.getElementById('formTitle').textContent='Edit Device';
+  document.getElementById('f-date').value=r[0]||'';
+  document.getElementById('f-type').value=r[1]||'';
+  document.getElementById('f-model').value=r[2]||'';
+  document.getElementById('f-sn').value=r[3]||'';
+  document.getElementById('f-company').value=r[4]||'';
+  document.getElementById('f-brought').value=r[5]||'';
+  document.getElementById('f-oow').value=r[6]||'';
+  document.getElementById('f-recv').value=r[7]||'';
+  document.getElementById('f-prob').value=r[8]||'';
+  document.getElementById('f-stat').value=r[9]||'NO';
+  document.getElementById('f-rem').value=r[10]||'';
+  document.getElementById('formOv').classList.add('open');
+}
+function clearForm(){
+  ['f-date','f-type','f-model','f-sn','f-company','f-brought','f-oow','f-recv','f-prob','f-rem']
+    .forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('f-stat').value='NO';
+}
+async function saveDevice(){
+  const date=document.getElementById('f-date').value.trim();
+  const type=document.getElementById('f-type').value.trim();
+  const model=document.getElementById('f-model').value.trim();
+  const company=document.getElementById('f-company').value.trim();
+  if(!date||!type||!model||!company){showToast('Date, Type, Model, Company required!','error');return;}
+  const row=[date,type,model,
+    document.getElementById('f-sn').value.trim(),
+    company,
+    document.getElementById('f-brought').value.trim(),
+    document.getElementById('f-oow').value.trim(),
+    document.getElementById('f-recv').value.trim(),
+    document.getElementById('f-prob').value.trim(),
+    document.getElementById('f-stat').value.trim(),
+    document.getElementById('f-rem').value.trim()
+  ];
+  try {
+    if(editIdx>=0){
+      const res=await apiPost({action:'update',index:editIdx,row});
+      if(res.status==='ok'){showToast('✅ Updated in Google Sheets!','success');}
+      else throw new Error(res.message);
+    } else {
+      const res=await apiPost({action:'add',row});
+      if(res.status==='ok'){showToast('✅ Added to Google Sheets!','success');}
+      else throw new Error(res.message);
+    }
+    closeForm();
+    await loadData();
+  } catch(e){showToast('❌ Error: '+e.message,'error');}
+}
+async function deleteDevice(){
+  if(!confirm(`Delete "${ALL[viewIdx][2]}"?\nThis will remove from Google Sheets!`))return;
+  try {
+    const res=await apiPost({action:'delete',index:viewIdx});
+    if(res.status==='ok'){showToast('🗑 Deleted from Google Sheets','error');closeView();await loadData();}
+    else throw new Error(res.message);
+  } catch(e){showToast('❌ Error: '+e.message,'error');}
+}
+function closeForm(){document.getElementById('formOv').classList.remove('open');}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeView();closeForm();}});
+setInterval(loadData,120000);
+checkAuth();
+</script>
+</body>
+</html>
